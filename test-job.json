@@ -1,0 +1,17 @@
+{
+  "id": "test-run",
+  "dept": "viral",
+  "title": "Test episode",
+  "hook": "Did you notice this?",
+  "caption": "Test caption",
+  "hashtags": ["#tenebris"],
+  "cast": {
+    "Mira": {"gender": "female"},
+    "Dan": {"gender": "male"}
+  },
+  "scenes": [
+    {"speaker": "Mira", "text": "Did you ever notice how quiet the street gets right before the rain?", "image_prompt": "rainy city street at night, cinematic, vertical"},
+    {"speaker": "Dan", "text": "Every single time. It feels like the whole city is holding its breath.", "image_prompt": "man under neon sign in the rain, cinematic"},
+    {"speaker": "narrator", "text": "Some moments only make sense when you stop talking.", "image_prompt": "empty tea stall in the rain, warm light"}
+  ]
+}

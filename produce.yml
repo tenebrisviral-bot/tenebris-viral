@@ -1,0 +1,77 @@
+name: produce
+run-name: "Produce ${{ inputs.job_id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Unique job id (lowercase letters, digits, dashes)"
+        required: true
+        type: string
+      job:
+        description: "Job JSON (see docs/PIPELINE.md)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      JOB_ID: ${{ inputs.job_id }}
+      JOB_JSON: ${{ inputs.job }}
+      WORKER_URL: ${{ secrets.WORKER_URL }}
+      STUDIO_API_TOKEN: ${{ secrets.STUDIO_API_TOKEN }}
+      UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check job id
+        run: |
+          [[ "$JOB_ID" =~ ^[a-z0-9-]{3,60}$ ]] || { echo "Bad job id"; exit 1; }
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core jq
+          pip install edge-tts pillow
+          ffmpeg -hide_banner -filters | grep -E " (ass|zoompan|sidechaincompress) "
+
+      - name: Write job file
+        run: printf '%s' "$JOB_JSON" > job.json
+
+      - name: Download AI clips (only if the job has them)
+        run: |
+          TAG=$(jq -r '.clips_release // empty' job.json)
+          if [ -n "$TAG" ]; then
+            [[ "$TAG" =~ ^clips-[a-z0-9-]{3,70}$ ]] || { echo "Bad clips tag"; exit 1; }
+            mkdir -p clips
+            gh release download "$TAG" --dir clips --pattern '*.mp4'
+            ls -la clips
+          fi
+
+      - name: Produce video
+        run: python cloud/produce.py --job job.json --out cloud-output/produced
+
+      - name: Publish release (video, thumbnail, subtitles, metadata)
+        run: |
+          gh release create "tn-${JOB_ID}" \
+            cloud-output/produced/final.mp4 \
+            cloud-output/produced/thumb.jpg \
+            cloud-output/produced/subs.srt \
+            cloud-output/produced/meta.json \
+            --title "tn-${JOB_ID}" --notes "Produced by the Tenebris pipeline."
+
+      - name: Keep the report if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ inputs.job_id }}
+          path: cloud-output/produced/
+          if-no-files-found: ignore

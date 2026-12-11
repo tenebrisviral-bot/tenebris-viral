@@ -1,0 +1,12 @@
+name = "studio"
+main = "index.js"
+compatibility_date = "2026-11-11"
+
+[vars]
+GITHUB_OWNER = "YOUR_GITHUB_USERNAME"
+GITHUB_REPO = "studio"
+GITHUB_BRANCH = "main"
+
+# Free AI pictures (Workers AI). Needed for generate_image and for the video pictures.
+[ai]
+binding = "AI"
