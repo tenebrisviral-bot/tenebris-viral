@@ -1,0 +1,43 @@
+name: bn-voice
+run-name: "Bangla voice ${{ github.sha }}"
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "voice/**/script_bn.json"
+permissions:
+  contents: write
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install edge-tts
+      - name: Synthesize Bangla narration (edge-tts, bn-BD-PradeepNeural)
+        run: |
+          python - <<'PY'
+          import asyncio, json, glob, os, edge_tts
+          async def one(text, out):
+              await edge_tts.Communicate(text, "bn-BD-PradeepNeural", rate="-8%", pitch="-4Hz").save(out)
+          async def main():
+              for f in glob.glob("voice/*/script_bn.json"):
+                  d = os.path.dirname(f)
+                  lines = json.load(open(f))
+                  os.makedirs(d + "/bn", exist_ok=True)
+                  for i, t in enumerate(lines):
+                      out = f"{d}/bn/{i:02d}.mp3"
+                      if not os.path.exists(out):
+                          await one(t, out)
+                          print("ok", out, os.path.getsize(out))
+          asyncio.run(main())
+          PY
+      - name: Commit audio
+        run: |
+          git config user.name "tenebris-bot"
+          git config user.email "noreply@github.com"
+          git add voice
+          git diff --cached --quiet || git commit -m "Add Bangla narration audio"
+          git push
