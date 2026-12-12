@@ -21,7 +21,14 @@ jobs:
           python - <<'PY'
           import asyncio, json, glob, os, edge_tts
           async def one(text, out):
-              await edge_tts.Communicate(text, "bn-BD-PradeepNeural", rate="-8%", pitch="-4Hz").save(out)
+              for k in range(6):
+                  try:
+                      await edge_tts.Communicate(text, "bn-BD-PradeepNeural", rate="-8%", pitch="-4Hz").save(out)
+                      return
+                  except Exception as e:
+                      print("retry", k, e)
+                      await asyncio.sleep(2 + 2 * k)
+              raise SystemExit("failed " + out)
           async def main():
               for f in glob.glob("voice/*/script_bn.json"):
                   d = os.path.dirname(f)
@@ -35,6 +42,7 @@ jobs:
           asyncio.run(main())
           PY
       - name: Commit audio
+        if: always()
         run: |
           git config user.name "tenebris-bot"
           git config user.email "noreply@github.com"
