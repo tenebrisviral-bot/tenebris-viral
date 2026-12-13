@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install edge-tts
@@ -22,4 +23,4 @@ jobs:
         run: |
           git config user.name tenebris-bot; git config user.email noreply@github.com
           git add voice2; git diff --cached --quiet || git commit -m "Bangla voice v2 audio"
-          git push
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push && break; sleep $((RANDOM%8+3)); done
