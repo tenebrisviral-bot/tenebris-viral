@@ -1,0 +1,25 @@
+name: bn-voice2
+run-name: "Bangla voice v2 ${{ inputs.ep }} ${{ inputs.tag }}"
+on:
+  workflow_dispatch:
+    inputs:
+      ep: {required: true}
+      tag: {required: true}
+      voice: {required: true}
+      lines: {default: "99"}
+permissions:
+  contents: write
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install edge-tts
+      - run: python tools/bn_voice2.py "${{ inputs.ep }}" "${{ inputs.tag }}" "${{ inputs.voice }}" "${{ inputs.lines }}"
+      - if: always()
+        run: |
+          git config user.name tenebris-bot; git config user.email noreply@github.com
+          git add voice2; git diff --cached --quiet || git commit -m "Bangla voice v2 audio"
+          git push
