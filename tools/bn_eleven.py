@@ -1,4 +1,4 @@
-import json, os, sys, time, urllib.request
+import json, os, sys, time, urllib.request, urllib.error
 # usage: bn_eleven.py <ep> <voice_id>  -> voice3/<ep>/NN.mp3 (ElevenLabs eleven_v3, Bangla, emotion tags)
 ep, vid = sys.argv[1], sys.argv[2]
 key = os.environ["ELEVENLABS_API_KEY"]
@@ -16,6 +16,8 @@ for i, t in enumerate(lines):
             r = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_128", body,
                                        {"xi-api-key": key, "Content-Type": "application/json"})
             open(out, "wb").write(urllib.request.urlopen(r, timeout=120).read()); print("ok", out); break
+        except urllib.error.HTTPError as e:
+            print("retry", k, e, e.read()[:300]); time.sleep(3 + 3 * k)
         except Exception as e:
             print("retry", k, e); time.sleep(3 + 3 * k)
     else: raise SystemExit("failed " + out)
